@@ -1,4 +1,4 @@
-# Secure Contacts (WeaveDroid) Whitepaper
+# Secure Contacts (WeaveDroid) White Paper
 
 ## Introduction
 As the use of social networks has exploded and, perhaps more importantly, as the use of cloud based storage for personal information, such as contact lists and calendars, has become pervasive I, along with many others, have become increasingly concerned with the confidentiality and security of my personal information. In particular the ability of the state security sector to engage in the mass collection of this information and access it with much lower standards of judicial oversight in comparison to more conventional surveillance methods such as search warrants, postal intercept and wire taps.
