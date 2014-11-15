@@ -1,0 +1,81 @@
+# Cucumber Sync White Paper
+
+## Introduction
+As the use of social networks has exploded and, perhaps more importantly, as the use of cloud based storage for personal information management and syncing (PIMS), such as contact lists and calendars, has become pervasive there is an increasing risk to the confidentiality and security of personal information. Although this information is often dismissed as inconsequential, social networks and other cloud based services arguably hold as much if not more personal information than a person's physical home.
+
+Of particular concern is the increasing ability and willingness of governments to engage in the mass collection of personal information stored in the cloud. Given the quantity and reach of this information governments and their security services seem to be attracted, like bees to nectar, unable to resist the temptation to consume and store it all under the guise of "national security". Further it appears that access to information accumulated through mass collection is being granted to a variety of government agencies beyond the traditional security services and with lower standards of judicial oversight in comparison to more conventional surveillance methods such as search warrants, postal intercept and wire taps.
+
+Thus the security of our personal information can only be maintained by ourselves. Cucumber Sync (think PIMMS the drink) is an attempt to address the needs of personal information management and syncing across multiple devices, while maintaining the confidentiality of the information from targeted attacks by third parties and assuming a hostile systems administrator of the cloud based storage.
+
+## Security
+
+### Threat Model
+When assessing the threat model two distinct use cases have been taken in to account; a member of the general public who wants to keep their information confidential; and an activist who wants to keep their information secret. In both cases it is assumed that the systems administrator of cloud based storage is hostile and actively engaged in a man in the middle attack against all remote access to the service and in addition also engages in brute force attacks against the data held in storage.
+
+For the purposes of this paper confidential information is defined as exhibiting the following attributes:
+
+- Access restricted to authorised parties
+
+Similarly secret information is defined as exhibiting all attributes of confidential information with the addition of:
+
+- Parties not identifiable by application metadata
+
+Note: defence against a targeted attack involving physical access to the device and/or remote installation of malicious software is not considered and in this case all bets are off.
+
+### Design
+To achieve the desired attributes there are three key problems to solve; access control; end-to-end encryption; and key exchange.
+
+#### Access Control
+Although in theory access to the contact list can be restricted simply by password based authentication this is fundamentally flawed if the systems administrator is hostile as is the case in our threat model. In fact no authentication method can address this threat, however because of its familiarity to users a standard authentication method does provide a shared secret that can be leveraged for key exchange.
+
+Importantly password based authentication does prevent unauthorised access by other third parties allowing us to limit the threat exposure to the systems administrator and those that can influence her.
+
+#### End-to-end Encryption
+As explained earlier authentication based access control on its own is not enough to address the threat of a hostile systems administrator. To have confidence that only authorised parties can access the contact list its contents must be encrypted end-to-end, i.e. to synchronise her contact list between devices Alice must be able to send a message from one of her devices to another while Eve, even if she can intercept the message in transit, cannot determine its contents.
+
+Importantly an implementation of end-to-end encryption necessitates that information is encrypted in storage and during transit and is only decrypted at the end point, e.g. mobile device or other client. This requirement imposes significant  constraints, for example it makes server side searching impossible and for the most part makes the exposure of more than an ID and modified timestamp redundant. As a result existing client server protocols for sharing contact lists, namely CardDAV [1], provide little if any benefit over a simple protocol providing create, read, update, and delete (CRUD) [2] functionality. Hence for Cucumber Sync the Mozilla Weave Sync [3] was chosen for the backend as it supports simple, REST [4] based, CRUD operations for an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store allowing different keys to be used for each collection and for the rotation of keys if required.
+
+#### Key Exchange
+Two options immediately present themselves; use a passphrase as input in to a key derivation function (KDF) [5]; Generate a random secret key and use an appropriate key exchange mechanism.
+
+Importantly the Mozilla Weave project has implemented both of these solutions; a passphrase is used in the Weave storage API v3; and a random, but human readable, secret key is used in Weave storage API v5. Mozilla have found significant short comings with both of these solutions and are in the process of moving to a third solution in storage API v6, which uses a single password for both authentication and as input into a KDF. This is more convenient for the user, but importantly is significantly more complicated to implement as for this solution to be robust the password must not be known by the server even in the form of a salted hash.
+
+For Cucumber Sync a random secret key implementation was chosen, however using an alternative key exchange protocol so as not to be dependent on Mozilla Services J-PAKE [6] based key exchange, which requires three round trips to complete and thus the two clients to be online concurrently with good connectivity. The Cucumber Sync P2P key exchange protocol [7] uses 3DHE [8] and pre-generated ephemeral keys allowing key exchange two be completed in a single round trip and is abstracted from the underlying storage protocol.
+
+A bonus of using the 3DHE based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages encrypted with the session key derived during key exchange. In addition perfect forward secrecy can be achieved using axolotl key ratcheting [9] as used in the Text Secure [10] application, although this is not implemented in Cucumber Sync at this stage.
+
+## Data Synchronisation
+As discussed Weave Sync was chosen for cloud storage as it provides a simple, REST based, protocol to manage an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store.
+
+As Weave Sync uses JSON as the format for data exchange for simplicity Cucumber Sync also uses JSON as the format for contacts and calendar data, specifically jCard and jCal, which is part of the VCard and VCalendar v4.0 standard.
+
+TODO - jCard and jCalendar JSON formats
+
+### Contacts
+Management and synchronisation of a contact list is relatively straight forward Weave Sync supports use of a UUID as a record identifier, which combined with modified timestamps can be used to determine what needs to be synced. There is also a similar concept to a CardDAV ctag which can be used to determine if the contact list has changed since the last sync.
+
+### Calendar
+Management and synchronical of a calendar is a little more complicated. Although for a full sync the same technique used for contacts would apply as a calendar is constantly growing the number of records being synchronised would quickly become unwieldily. To manage this typically only events within a limited window of time are synchronised, e.g. one month prior to and three months following the current date. However to maintain confidentiality this information is not exposed to the server, hence another solution is required.
+
+A possible solution would be to maintain a separate hash table of the calendar events with the record identifier being the hash key being derived from the date an event takes place. Thus the UUID of all events that take place on a date can be determined by looking up the hash table. Further synchronisation can now be limited to a window of time by looking up the hash table for all dates within the window.
+
+There may be security implications to hashing a value within such a limited information space, i.e. dates, however this can be mitigated by using a separate key and rotating it frequently.
+
+TODO - diagram
+
+## Conclusion
+Cucumber Sync provides a working example of a personal information management and syncing solution, supporting multiple devices, while arguably meeting the security needs of both the general public and an activist.
+
+To achieve this Cucumber Sync restricts access to authorised parties using a combination of authentication based access control, end-to-end encryption and authenticated key exchange. In doing so Cucumber Sync is able to maintain the confidentiality of the information from targeted attacks by third parties and most importantly a hostile systems administrator of the cloud based storage.
+
+## Footnotes
+1. http://en.wikipedia.org/wiki/CardDAV
+2. http://en.wikipedia.org/wiki/Create,_read,_update_and_delete
+3. https://wiki.mozilla.org/Labs/Weave
+4. http://en.wikipedia.org/wiki/Representational_state_transfer
+5. http://en.wikipedia.org/wiki/Key_derivation_function
+6. http://en.wikipedia.org/wiki/Password_Authenticated_Key_Exchange_by_Juggling
+7. https://wiki.mozilla.org/Services/Sync/P2P_Key_Exchange_And_Rotation
+8. http://lists.randombit.net/pipermail/cryptography/2013-October/005558.html
+9. https://github.com/trevp/axolotl/wiki
+10. https://github.com/WhisperSystems/TextSecure/
