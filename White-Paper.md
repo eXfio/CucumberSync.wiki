@@ -33,16 +33,16 @@ Importantly password based authentication does prevent unauthorised access by ot
 #### End-to-end Encryption
 As explained earlier authentication based access control on its own is not enough to address the threat of a hostile systems administrator. To have confidence that only authorised parties can access the contact list its contents must be encrypted end-to-end, i.e. to synchronise her contact list between devices Alice must be able to send a message from one of her devices to another while Eve, even if she can intercept the message in transit, cannot determine its contents.
 
-Importantly an implementation of end-to-end encryption necessitates that information is encrypted in storage and during transit and is only decrypted at the end point, e.g. mobile device or other client. This requirement imposes significant  constraints, for example it makes server side searching impossible and for the most part makes the exposure of more than an ID and modified timestamp redundant. As a result existing client server protocols for sharing contact lists, namely CardDAV [1], provide little if any benefit over a simple protocol providing create, read, update, and delete (CRUD) [2] functionality. Hence for Cucumber Sync the Mozilla Weave Sync [3] was chosen for the backend as it supports simple, REST [4] based, CRUD operations for an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store allowing different keys to be used for each collection and for the rotation of keys if required.
+Importantly an implementation of end-to-end encryption necessitates that information is encrypted in storage and during transit and is only decrypted at the end point, e.g. mobile device or other client. This requirement imposes significant  constraints, for example it makes server side searching impossible and for the most part makes the exposure of more than an ID and modified timestamp redundant. As a result existing client server protocols for sharing contact lists, namely [CardDAV], provide little if any benefit over a simple protocol providing create, read, update, and delete ([CRUD]) functionality. Hence for Cucumber Sync the Mozilla [Weave Sync] was chosen for the backend as it supports simple, [REST] based, CRUD operations for an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store allowing different keys to be used for each collection and for the rotation of keys if required.
 
 #### Key Exchange
-Two options immediately present themselves; use a passphrase as input in to a key derivation function (KDF) [5]; Generate a random secret key and use an appropriate key exchange mechanism.
+Two options immediately present themselves; use a passphrase as input in to a key derivation function ([KDF]); Generate a random secret key and use an appropriate key exchange mechanism.
 
 Importantly the Mozilla Weave project has implemented both of these solutions; a passphrase is used in the Weave storage API v3; and a random, but human readable, secret key is used in Weave storage API v5. Mozilla have found significant short comings with both of these solutions and are in the process of moving to a third solution in storage API v6, which uses a single password for both authentication and as input into a KDF. This is more convenient for the user, but importantly is significantly more complicated to implement as for this solution to be robust the password must not be known by the server even in the form of a salted hash.
 
-For Cucumber Sync a random secret key implementation was chosen, however using an alternative key exchange protocol so as not to be dependent on Mozilla Services J-PAKE [6] based key exchange, which requires three round trips to complete and thus the two clients to be online concurrently with good connectivity. The Cucumber Sync P2P key exchange protocol [7] uses 3DHE [8] and pre-generated ephemeral keys allowing key exchange two be completed in a single round trip and is abstracted from the underlying storage protocol.
+For Cucumber Sync a random secret key implementation was chosen, however using an alternative key exchange protocol so as not to be dependent on Mozilla Services [J-PAKE] based key exchange, which requires three round trips to complete and thus the two clients to be online concurrently with good connectivity. The Cucumber Sync [P2P key exchange] protocol uses [3DHE] and pre-generated ephemeral keys allowing key exchange two be completed in a single round trip and is abstracted from the underlying storage protocol.
 
-A bonus of using the 3DHE based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages encrypted with the session key derived during key exchange. In addition perfect forward secrecy can be achieved using axolotl key ratcheting [9] as used in the Text Secure [10] application, although this is not implemented in Cucumber Sync at this stage.
+A bonus of using the 3DHE based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages encrypted with the session key derived during key exchange. In addition perfect forward secrecy can be achieved using [axolotl] key ratcheting as used in the [Text Secure] application, although this is not implemented in Cucumber Sync at this stage.
 
 ## Data Synchronisation
 As discussed Weave Sync was chosen for cloud storage as it provides a simple, REST based, protocol to manage an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store.
@@ -68,14 +68,13 @@ Cucumber Sync provides a working example of a personal information management an
 
 To achieve this Cucumber Sync restricts access to authorised parties using a combination of authentication based access control, end-to-end encryption and authenticated key exchange. In doing so Cucumber Sync is able to maintain the confidentiality of the information from targeted attacks by third parties and most importantly a hostile systems administrator of the cloud based storage.
 
-## Footnotes
-1. http://en.wikipedia.org/wiki/CardDAV
-2. http://en.wikipedia.org/wiki/Create,_read,_update_and_delete
-3. https://wiki.mozilla.org/Labs/Weave
-4. http://en.wikipedia.org/wiki/Representational_state_transfer
-5. http://en.wikipedia.org/wiki/Key_derivation_function
-6. http://en.wikipedia.org/wiki/Password_Authenticated_Key_Exchange_by_Juggling
-7. https://wiki.mozilla.org/Services/Sync/P2P_Key_Exchange_And_Rotation
-8. http://lists.randombit.net/pipermail/cryptography/2013-October/005558.html
-9. https://github.com/trevp/axolotl/wiki
-10. https://github.com/WhisperSystems/TextSecure/
+[CardDAV]: http://en.wikipedia.org/wiki/CardDAV
+[CRUD]: http://en.wikipedia.org/wiki/Create,_read,_update_and_delete
+[Weave Sync]: https://wiki.mozilla.org/Labs/Weave
+[REST]: http://en.wikipedia.org/wiki/Representational_state_transfer
+[KDF]: http://en.wikipedia.org/wiki/Key_derivation_function
+[J-PAKE]: http://en.wikipedia.org/wiki/Password_Authenticated_Key_Exchange_by_Juggling
+[P2P key exchange]: https://wiki.mozilla.org/Services/Sync/P2P_Key_Exchange_And_Rotation
+[3DHE]: http://lists.randombit.net/pipermail/cryptography/2013-October/005558.html
+[axolotl]: https://github.com/trevp/axolotl/wiki
+[Text Secure]: https://github.com/WhisperSystems/TextSecure/
