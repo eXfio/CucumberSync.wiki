@@ -45,14 +45,51 @@ For Cucumber Sync a random secret key implementation was chosen, however using a
 A bonus of using the 3DHE based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages encrypted with the session key derived during key exchange. In addition perfect forward secrecy can be achieved using [axolotl] key ratcheting as used in the [Text Secure] application, although this is not implemented in Cucumber Sync at this stage.
 
 ## Data Synchronisation
-As discussed Weave Sync was chosen for cloud storage as it provides a simple, REST based, protocol to manage an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store.
+### Weave Sync Storage API
+As discussed the Weave Sync [storage API] provides a simple, REST based, protocol to manage an arbitrary set of objects grouped into collections. Importantly the API is also content neutral. It exposes an id, modified timestamp, sortindex and ttl (time to live) value for each object, however the payload is treated as a text blob providing the greatest flexibility in how content is used.
 
-As Weave Sync uses JSON as the format for data exchange for simplicity Cucumber Sync also uses JSON as the format for contacts and calendar data, specifically jCard and jCal, which is part of the VCard and VCalendar v4.0 standard.
+#### Weave Basic Object
+```javascript
+{
+  "id": "3DFC9ED6-F679-405E-A7EC-149E199E7F0F", //unique within collection
+  "modified": 1388635807.41,                    //modified timestamp
+  "sortindex": 140,                             //sortindex - sort order within collection
+  "payload": "{ \"this is\": \"an example\" }"  //content neutral payload - typically JSON encoded
+}
+```
 
-TODO - jCard and jCalendar JSON formats
+As Weave Sync uses JSON for data exchange for simplicity Cucumber Sync also uses JSON as the format for contacts and calendar data, specifically [jCard] and [jCal], which is part of the [vCard] and [iCalendar] v4.0 standard.
 
 ### Contacts
 Management and synchronisation of a contact list is relatively straight forward Weave Sync supports use of a UUID as a record identifier, which combined with modified timestamps can be used to determine what needs to be synced. There is also a similar concept to a CardDAV ctag which can be used to determine if the contact list has changed since the last sync.
+
+#### jCard Payload
+```javascript
+["vcard",
+  [
+    ["version", {}, "text", "4.0"],
+    ["n", {}, "text", ["Gump", "Forrest", "", "", ""]],
+    ["fn", {}, "text", "Forrest Gump"],
+    ["org", {}, "text", "Bubba Gump Shrimp Co"],
+    ["title", {} ,"text", "Shrimp Man"],
+    ["photo", {"mediatype":"image/gif"}, "uri", "http://www.example.com/dir_photos/my_photo.gif"],
+    ["tel", {"type":["work", "voice"]}, "uri", "tel:+1-111-555-1212"],
+    ["tel", {"type":["home", "voice"]}, "uri", "tel:+1-404-555-1212"],
+    ["adr",
+      {"label":"100 Waters Edge\nBaytown, LA 30314\nUnited States of America", "type":"work"},
+      "text",
+      ["", "", "100 Waters Edge", "Baytown", "LA", "30314", "United States of America"]
+    ],
+    ["adr",
+      {"label":"42 Plantation St.\nBaytown, LA 30314\nUnited States of America", "type":"home"},
+      "text",
+      ["", "", "42 Plantation St.", "Baytown", "LA", "30314", "United States of America"]
+    ],
+    ["email", {}, "text", "forrestgump@example.com"],
+    ["rev", {}, "timestamp", "2008-04-24T19:52:43Z"]
+  ]
+]
+```
 
 ### Calendar
 Management and synchronical of a calendar is a little more complicated. Although for a full sync the same technique used for contacts would apply as a calendar is constantly growing the number of records being synchronised would quickly become unwieldily. To manage this typically only events within a limited window of time are synchronised, e.g. one month prior to and three months following the current date. However to maintain confidentiality this information is not exposed to the server, hence another solution is required.
@@ -61,7 +98,27 @@ A possible solution would be to maintain a separate hash table of the calendar e
 
 There may be security implications to hashing a value within such a limited information space, i.e. dates, however this can be mitigated by using a separate key and rotating it frequently.
 
-TODO - diagram
+#### jCal Payload
+```javascript
+["vcalendar",
+  [
+    ["calscale", {}, "text", "GREGORIAN"],
+    ["prodid", {}, "text", "-//Example Inc.//Example Calendar//EN"],
+    ["version", {}, "text", "2.0"]
+  ],
+  [
+    ["vevent",
+      [
+        ["dtstamp", {}, "date-time", "2008-02-05T19:12:24Z"],
+        ["dtstart", {}, "date", "2008-10-06"],
+        ["summary", {}, "text", "Planning meeting"],
+        ["uid", {}, "text", "4088E990AD89CB3DBB484909"]
+      ],
+      []
+    ]
+  ]
+]
+```
 
 ## Conclusion
 Cucumber Sync provides a working example of a personal information management and syncing solution, supporting multiple devices, while arguably meeting the security needs of both the general public and an activist.
@@ -78,3 +135,8 @@ To achieve this Cucumber Sync restricts access to authorised parties using a com
 [3DHE]: http://lists.randombit.net/pipermail/cryptography/2013-October/005558.html
 [axolotl]: https://github.com/trevp/axolotl/wiki
 [Text Secure]: https://github.com/WhisperSystems/TextSecure/
+[storage API]: https://docs.services.mozilla.com/storage/apis-1.1.html
+[jCard]: https://tools.ietf.org/html/rfc7095
+[jCal]: http://tools.ietf.org/html/rfc7265
+[vCard]: http://en.wikipedia.org/wiki/VCard
+[iCalendar]: http://en.wikipedia.org/wiki/ICalendar
