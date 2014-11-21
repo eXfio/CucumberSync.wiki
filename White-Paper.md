@@ -61,9 +61,11 @@ As discussed the Weave Sync [storage API] provides a simple, REST based, protoco
 As Weave Sync uses JSON for data exchange for simplicity Cucumber Sync also uses JSON as the format for contacts and calendar data, specifically [jCard] and [jCal], which is part of the [vCard] and [iCalendar] v4.0 standard.
 
 ### Contacts
-Management and synchronisation of a contact list is relatively straight forward Weave Sync supports use of a UUID as a record identifier, which combined with modified timestamps can be used to determine what needs to be synced. There is also a similar concept to a CardDAV ctag which can be used to determine if the contact list has changed since the last sync.
+Management and synchronisation of a contact list is relatively straight forward. Weave Sync supports use of a UUID as a record identifier, which combined with modified timestamps can be used to determine what needs to be synced. There is also a similar concept to a CardDAV ctag which can be used to determine if the contact list has changed since the last sync.
 
-#### jCard Payload
+Cucumber Sync stores contacts in the exfiocontact collection.
+
+#### exfiocontact Payload
 ```javascript
 ["vcard",
   [
@@ -96,9 +98,24 @@ Management and synchronical of a calendar is a little more complicated. Although
 
 A possible solution would be to maintain a separate hash table of the calendar events with the record identifier being the hash key being derived from the date an event takes place. Thus the UUID of all events that take place on a date can be determined by looking up the hash table. Further synchronisation can now be limited to a window of time by looking up the hash table for all dates within the window.
 
+####Data Model
+```
+ --------------                   --------------                   --------------
+|              |                 |              |                 |              |
+|  datehash    |                 | datehash_cal |                 |     cal      |
+|              |                /|              |\                |              |
+| date         |-|---------------| datehash     |-|-------------|-| calitemid    |
+| datehash     |                \| calitemid    |/                |              |
+|              |                 |              |                 |              |
+|              |                 |              |                 |              |
+ --------------                   --------------                   -------------- 
+```
+
 There may be security implications to hashing a value within such a limited information space, i.e. dates, however this can be mitigated by using a separate key and rotating it frequently.
 
-#### jCal Payload
+Cucumber Sync stores calendar items in the exfiocal collection and maps these using a date hash table stored in the exfiocaldate collection.
+
+#### exfiocal Payload
 ```javascript
 ["vcalendar",
   [
@@ -118,6 +135,19 @@ There may be security implications to hashing a value within such a limited info
     ]
   ]
 ]
+```
+
+#### exfiocaldate Payload
+```javascript
+{
+  "datehash": "06990AD89C88EB3DBB9A6B",
+  "calitems": [
+    "4088E990AD89CB3DBB4849095",
+    "9CB3DBB40248490978E990ADF",
+    ...
+    "2E990ADF4849CB3DBB4090978 "
+  ]
+}
 ```
 
 ## Conclusion
