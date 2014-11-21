@@ -94,7 +94,7 @@ Cucumber Sync stores contacts in the exfiocontact collection.
 ```
 
 ### Calendar
-Management and synchronical of a calendar is a little more complicated. Although for a full sync the same technique used for contacts would apply as a calendar is constantly growing the number of records being synchronised would quickly become unwieldily. To manage this typically only events within a limited window of time are synchronised, e.g. one month prior to and three months following the current date. However to maintain confidentiality this information is not exposed to the server, hence another solution is required.
+Management and synchronisation of a calendar is a little more complicated. Although for a full sync the same technique used for contacts would apply, as a calendar is constantly growing, the number of records being synchronised would quickly become unwieldily. To manage this typically only events within a limited window of time are synchronised, e.g. one month prior to and three months following the current date. However to maintain confidentiality this information is not exposed to the server, hence another solution is required.
 
 A possible solution would be to maintain a separate hash table of the calendar events with the record identifier being the hash key being derived from the date an event takes place. Thus the UUID of all events that take place on a date can be determined by looking up the hash table. Further synchronisation can now be limited to a window of time by looking up the hash table for all dates within the window.
 
