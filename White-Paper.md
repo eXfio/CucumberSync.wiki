@@ -26,23 +26,23 @@ Note: defence against a targeted attack involving physical access to the device 
 To achieve the desired attributes there are three key problems to solve; access control; end-to-end encryption; and key exchange.
 
 #### Access Control
-Although in theory access to the contact list can be restricted simply by password based authentication this is fundamentally flawed if the systems administrator is hostile as is the case in our threat model. In fact no authentication method can address this threat, however because of its familiarity to users a standard authentication method does provide a shared secret that can be leveraged for key exchange.
+Although in theory access to the contact list can be restricted using password based authentication, in practice this is fundamentally flawed when the systems administrator is hostile, as is the case in our threat model. In fact no authentication method can address this threat, however because of its familiarity to users a standard authentication method does provide a shared secret that can be leveraged for key exchange.
 
 Importantly password based authentication does prevent unauthorised access by other third parties allowing us to limit the threat exposure to the systems administrator and those that can influence her.
 
 #### End-to-end Encryption
 As explained earlier authentication based access control on its own is not enough to address the threat of a hostile systems administrator. To have confidence that only authorised parties can access the contact list its contents must be encrypted end-to-end, i.e. to synchronise her contact list between devices Alice must be able to send a message from one of her devices to another while Eve, even if she can intercept the message in transit, cannot determine its contents.
 
-Importantly an implementation of end-to-end encryption necessitates that information is encrypted in storage and during transit and is only decrypted at the end point, e.g. mobile device or other client. This requirement imposes significant  constraints, for example it makes server side searching impossible and for the most part makes the exposure of more than an ID and modified timestamp redundant. As a result existing client server protocols for sharing contact lists, namely [CardDAV], provide little if any benefit over a simple protocol providing create, read, update, and delete ([CRUD]) functionality. Hence for Cucumber Sync the Mozilla [Weave Sync] was chosen for the backend as it supports simple, [REST] based, CRUD operations for an arbitrary set of objects grouped into collections and in addition provides a convention for managing a central key store allowing different keys to be used for each collection and for the rotation of keys if required.
+Importantly an implementation of end-to-end encryption necessitates that information is encrypted in storage and during transit and is only decrypted at the end point, e.g. mobile device or other client. This requirement imposes significant  constraints, for example it makes server side searching impossible and for the most part makes the exposure of more than an ID and modified timestamp redundant. As a result existing client server protocols for sharing contact lists, namely [CardDAV], provide little if any benefit over a simple protocol providing create, read, update, and delete ([CRUD]) functionality. Hence for Cucumber Sync Mozilla [Weave Sync] (aka Firefox Sync) was chosen for the backend as it supports simple, [REST] based, CRUD operations for an arbitrary set of objects grouped into collections. In addition Weave Sync provides a convention for managing a central key store allowing different keys to be used for each collection and for the rotation of keys if required.
 
 #### Key Exchange
-Two options immediately present themselves; use a passphrase as input in to a key derivation function ([KDF]); Generate a random secret key and use an appropriate key exchange mechanism.
+Two options immediately present themselves; use a passphrase as input in to a key derivation function ([KDF]); or generate a random secret key and use an appropriate key exchange mechanism.
 
-Importantly the Mozilla Weave project has implemented both of these solutions; a passphrase is used in the Weave storage API v3; and a random, but human readable, secret key is used in Weave storage API v5. Mozilla have found significant short comings with both of these solutions and are in the process of moving to a third solution in storage API v6, which uses a single password for both authentication and as input into a KDF. This is more convenient for the user, but importantly is significantly more complicated to implement as for this solution to be robust the password must not be known by the server even in the form of a salted hash.
+Importantly the Mozilla Weave project has implemented both of these solutions; a passphrase is used in the Weave storage API/data v1.1/v3; and a random, but human readable, secret key is used in Weave storage API/data v1.1/v5. Mozilla have found significant short comings with both of these solutions and have now moved to a third solution, Weave storage API/data v1.5/v5 or[onepw] protocol, which uses a single password for both authentication and as input into a KDF. This is more convenient for the user, but importantly is more complicated to implement as the password must not be known by the server. Flock uses  a similar approach, but a significant advantage is that the onepw protocol also supports password reset and recovery.
 
-For Cucumber Sync a random secret key implementation was chosen, however using an alternative key exchange protocol so as not to be dependent on Mozilla Services [J-PAKE] based key exchange, which requires three round trips to complete and thus the two clients to be online concurrently with good connectivity. The Cucumber Sync [P2P key exchange] protocol uses [3DHE] and pre-generated ephemeral keys allowing key exchange two be completed in a single round trip and is abstracted from the underlying storage protocol.
+For Cucumber Sync, after experimenting with [P2P key exchange], Weave storage API/data v1.5/v5 was chosen for the same reasons as Mozilla. Namely that at present it provides a good, and possibly the best, compromise between security and useability.
 
-A bonus of using the 3DHE based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages encrypted with the session key derived during key exchange. In addition perfect forward secrecy can be achieved using [axolotl] key ratcheting as used in the [Text Secure] application, although this is not implemented in Cucumber Sync at this stage.
+A bonus of experimentation with a custom P2P based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages. In addition perfect forward secrecy can be achieved using [axolotl] key ratcheting as used in the [Text Secure] application, although this is not implemented in Cucumber Sync at this stage.
 
 ## Data Synchronisation
 ### Weave Sync Storage API
@@ -113,9 +113,9 @@ A possible solution would be to maintain a separate hash table of the calendar e
 
 There may be security implications to hashing a value within such a limited information space, i.e. dates, however this can be mitigated by using a separate key and rotating it frequently.
 
-Cucumber Sync stores calendar items in the exfiocal collection and maps these using a date hash table stored in the exfiocaldate collection.
+Cucumber Sync stores calendar items in the exfiocalitem collection and maps these using a date hash table stored in the exfiocaldate collection.
 
-#### exfiocal Payload
+#### exfiocalitem Payload
 ```javascript
 ["vcalendar",
   [
@@ -141,7 +141,7 @@ Cucumber Sync stores calendar items in the exfiocal collection and maps these us
 ```javascript
 {
   "datehash": "06990AD89C88EB3DBB9A6B",
-  "calitems": [
+  "itemids": [
     "4088E990AD89CB3DBB4849095",
     "9CB3DBB40248490978E990ADF",
     ...
@@ -170,3 +170,4 @@ To achieve this Cucumber Sync restricts access to authorised parties using a com
 [jCal]: http://tools.ietf.org/html/rfc7265
 [vCard]: http://en.wikipedia.org/wiki/VCard
 [iCalendar]: http://en.wikipedia.org/wiki/ICalendar
+[onepw]: https://github.com/mozilla/fxa-auth-server/wiki/onepw-protocol
