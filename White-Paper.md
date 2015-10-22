@@ -10,7 +10,7 @@ Thus the security of our personal information can only be maintained by ourselve
 ## Security
 
 ### Threat Model
-When assessing the threat model two distinct use cases have been taken in to account; a member of the general public who wants to keep their information confidential; and an activist who wants to keep their information secret. In both cases it is assumed that the systems administrator of cloud based storage is hostile and actively engaged in a man in the middle attack against all remote access to the service and in addition also engages in brute force attacks against the data held in storage.
+When assessing the threat model two distinct use cases have been taken in to account; a member of the general public who wants to keep their information confidential; and an activist who wants to keep their information secret. In both cases it is assumed that the systems administrator of cloud based storage is hostile and actively engaged in a man-in-the-middle attack against all remote access to the service and in addition also engages in brute force attacks against the data held in storage.
 
 For the purposes of this paper confidential information is defined as exhibiting the following attributes:
 
@@ -18,17 +18,20 @@ For the purposes of this paper confidential information is defined as exhibiting
 
 Similarly secret information is defined as exhibiting all attributes of confidential information with the addition of:
 
-- Parties not identifiable by application metadata
+- Only the user and their authorised devices are trusted. Third parties, such as cloud storage services, are specifically not trusted.
+- The user is not identifiable by application metadata
 
-Note: defence against a targeted attack involving physical access to the device and/or remote installation of malicious software is not considered and in this case all bets are off.
+**Note:** defence against a targeted attack involving physical access to the device and/or remote installation of malicious software is not considered and in this case all bets are off.
 
 ### Design
 To achieve the desired attributes there are three key problems to solve; access control; end-to-end encryption; and key exchange.
 
 #### Access Control
-Although in theory access to the contact list can be restricted using password based authentication, in practice this is fundamentally flawed when the systems administrator is hostile, as is the case in our threat model. In fact no authentication method can address this threat, however because of its familiarity to users a standard authentication method does provide a shared secret that can be leveraged for key exchange.
+Although in theory access to the contact list can be restricted using password based authentication, in practice this is fundamentally flawed when the systems administrator is hostile, as is the case in our threat model. In fact no authentication method mediated by a third party can address this threat. However, because of its familiarity to users, a standard authentication method does provide a shared secret that can be leveraged for key exchange and is arguably most suitable to maintain confidentiality.
 
-Importantly password based authentication does prevent unauthorised access by other third parties allowing us to limit the threat exposure to the systems administrator and those that can influence her.
+On the other hand to effectively maintain secrecy a more secure authentication method is required. To achieve this the [Key Exchange](#key-exchange) method needs to protect against an adversary that has full access to the storage and knows the password, i.e. a hostile systems administrator.
+
+Importantly although password based authentication alone cannot maintain secrecy, it does prevent unauthorised access by other third parties allowing us to limit the threat exposure to the systems administrator and those that can influence her.
 
 #### End-to-end Encryption
 As explained earlier authentication based access control on its own is not enough to address the threat of a hostile systems administrator. To have confidence that only authorised parties can access the contact list its contents must be encrypted end-to-end, i.e. to synchronise her contact list between devices Alice must be able to send a message from one of her devices to another while Eve, even if she can intercept the message in transit, cannot determine its contents.
@@ -40,9 +43,9 @@ Two options immediately present themselves; use a passphrase as input in to a ke
 
 Importantly the Mozilla Weave project has implemented both of these solutions; a passphrase is used in the Weave storage API/data v1.1/v3; and a random, but human readable, secret key is used in Weave storage API/data v1.1/v5. Mozilla have found significant short comings with both of these solutions and have now moved to a third solution, Weave storage API/data v1.5/v5, or Firefox Accounts [onepw] protocol, which uses a single password for both authentication and as input into a KDF. This is more convenient for the user, but importantly is more complicated to implement as the password must not be known by the server. Flock uses  a similar approach, but a significant advantage is that the onepw protocol also supports password reset and recovery.
 
-For Cucumber Sync, after experimenting with [P2P key exchange], Weave storage API/data v1.5/v5 was chosen for the same reasons as Mozilla. Namely that at present it provides a good, and possibly the best, compromise between security and useability.
+Weave storage API/data v1.5/v5 was chosen as the default key exchange method for Cucumber Sync for the same reasons as Mozilla, namely that at present it provides a good, and possibly the best, compromise between security and useability. For a higher level of security [eXfio Peer v2], a custom P2P key exchange, meets the secrecy requirements of the activist use case by leveraging existing authorised clients as one-time password tokens when registering a new device.
 
-A bonus of experimentation with a custom P2P based key exchange is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages. In addition perfect forward secrecy can be achieved using [axolotl] key ratcheting as used in the [Text Secure] application, although this is not implemented in Cucumber Sync at this stage.
+A bonus of eXfio Peer v2 is that it naturally abstracts in to a generalised inter-device messaging protocol that can be used to send arbitrary messages. In addition perfect forward secrecy can be achieved using [axolotl] key ratcheting as used in the [Text Secure] application, although this is not implemented in Cucumber Sync at this stage.
 
 ## Data Synchronisation
 ### Weave Sync Storage API
@@ -161,7 +164,7 @@ To achieve this Cucumber Sync restricts access to authorised parties using a com
 [REST]: http://en.wikipedia.org/wiki/Representational_state_transfer
 [KDF]: http://en.wikipedia.org/wiki/Key_derivation_function
 [J-PAKE]: http://en.wikipedia.org/wiki/Password_Authenticated_Key_Exchange_by_Juggling
-[P2P key exchange]: https://wiki.mozilla.org/Services/Sync/P2P_Key_Exchange_And_Rotation
+[eXfio Peer v2]: https://wiki.mozilla.org/Services/Sync/P2P_Key_Exchange_And_Rotation#eXfio_Peer_v2
 [3DHE]: http://lists.randombit.net/pipermail/cryptography/2013-October/005558.html
 [axolotl]: https://github.com/trevp/axolotl/wiki
 [Text Secure]: https://github.com/WhisperSystems/TextSecure/
