@@ -154,9 +154,9 @@ Cucumber Sync stores calendar items in the exfiocalitem collection and maps thes
 ```
 
 ## Conclusion
-Cucumber Sync provides a working example of a personal information management and syncing solution, supporting multiple devices, while arguably meeting the security needs of both the general public and an activist.
+Cucumber Sync provides a working example of a personal information management and syncing solution, supporting multiple devices, while meeting the security needs of the general public and an activist.
 
-To achieve this Cucumber Sync restricts access to authorised parties using a combination of authentication based access control, end-to-end encryption and authenticated key exchange. In doing so Cucumber Sync is able to maintain the confidentiality of the information from targeted attacks by third parties and most importantly a hostile systems administrator of the cloud based storage.
+To achieve this Cucumber Sync restricts access to authorised parties using a combination of authentication based access control, end-to-end encryption and peer to peer key exchange. In doing so Cucumber Sync is able to maintain the confidentiality, and arguably the secrecy, of the information from targeted attacks by third parties and most importantly a hostile systems administrator of the cloud based storage.
 
 [CardDAV]: http://en.wikipedia.org/wiki/CardDAV
 [CRUD]: http://en.wikipedia.org/wiki/Create,_read,_update_and_delete
